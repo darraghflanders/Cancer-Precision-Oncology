@@ -1,0 +1,31 @@
+name: Keep Streamlit App Awake
+
+on:
+  schedule:
+    - cron: '0 */12 * * *' # Runs every 12 hours
+  workflow_dispatch:       # Lets you run it manually to test
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visit app with Playwright
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install chromium
+          node -e "
+            const { chromium } = require('playwright');
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage();
+              await page.goto('https://cancer-precision-oncology-dflanders727.streamlit.app/', { waitUntil: 'networkidle', timeout: 60000 });
+              const wakeBtn = page.getByRole('button', { name: /yes, get this app back up/i });
+              if (await wakeBtn.isVisible().catch(() => false)) {
+                await wakeBtn.click();
+                await page.waitForTimeout(15000);
+              }
+              await page.waitForTimeout(5000);
+              await browser.close();
+            })();
+          "
